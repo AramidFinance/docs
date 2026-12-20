@@ -11,7 +11,7 @@ The Aramid Bridge enables seamless and secure asset transfers between supported 
 Ensure you have the following ready:
 * A compatible wallet (e.g., [Kibisis](https://kibis.is/), [Rabby](https://rabby.io/)).
 * Sufficient native tokens in your origin wallet to pay for gas fees (e.g., VOI, ETH, ALGO).
-* The [Supported Assets](https://docs.aramid.finance/docs/supported-networks-and-assets) you wish to bridge in your origin wallet.
+* The [Supported Assets](/docs/supported-networks-and-assets) you wish to bridge in your origin wallet.
 
 ## Bridging Your Assets: Step-by-Step
 
@@ -109,10 +109,10 @@ You can click **"Bridge again"** to start a new transaction.
 ## Important Information
 
 * **Gas Fees**: Bridging involves transactions on both the origin and destination networks, each requiring a gas fee paid in the network's native token.
-* **Supported Assets**: Before bridging, always confirm your asset is supported by visiting the official [Supported Assets List](https://docs.aramid.finance/docs/supported-networks-and-assets). Using trusted sources prevents sending assets to the wrong contract.
+* **Supported Assets**: Before bridging, always confirm your asset is supported by visiting the official [Supported Assets List](/docs/supported-networks-and-assets). Using trusted sources prevents sending assets to the wrong contract.
 * **Network Congestion**: During periods of high network traffic, transactions may take longer than usual to confirm.
 * **Minimums**: Be aware of any minimum transfer amounts that may be in place.
 
 ## Troubleshooting & Support
 
-If you encounter any issues or have questions, please visit our official [Support Page](/docs/support) or join our [Discord Community](https://discord.com/your-invite-link) for live assistance and support tickets.
+If you encounter any issues or have questions, please visit our official [Support Page](/docs/support) or join our [Discord Community](https://discord.gg/gAku95M5TB) for live assistance and support tickets.

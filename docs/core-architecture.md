@@ -9,22 +9,28 @@ sidebar_position: 4
 Soldier Nodes are the decentralized validators that power the Aramid Bridge. They ensure the integrity and security of cross-chain transactions by performing the following tasks:
 
 - Monitoring lock transactions on the source chain.
+- Re-verifying each transfer independently against their own nodes of the source chain before they sign it.
 - Validating signatures from other Soldiers.
-- Submitting release transactions to the destination chain once consensus is achieved.
+- Submitting release transactions to the destination chain once enough Soldiers have signed.
 
-Each Soldier Node operates autonomously and communicates via a peer-to-peer (P2P) protocol, ensuring that no single node has control over the validation process. This decentralized approach improves fault tolerance and mitigates the risk of single points of failure.
+Each Soldier Node operates autonomously. Soldiers communicate only through transaction notes on the Aramid chain; there is no separate peer-to-peer network. No soldier trusts what another soldier sends: each one checks a transfer against the source chain on its own before it adds its signature. No single node controls the validation process, which improves fault tolerance and removes single points of failure.
 
 ## Multi-Signature Consensus Mechanism
 
-A key security feature of Aramid is its multi-signature (multisig) mechanism. A transaction can only be executed if a predefined threshold of Soldier Nodes sign off on it. This ensures that:
+A key security feature of Aramid is its N-of-M multi-signature (multisig) mechanism. A release can only be executed if a predefined number of Soldier Nodes sign it. This ensures that:
 
 - No single node can unilaterally approve or process a transaction.
-- N-out-of-M multi-signature validation is enforced, where a majority or supermajority of signatures is required for critical operations (e.g., transferring tokens, governance updates).
+- A minimum number of signatures (N out of M Soldiers) is required for critical operations, such as releasing tokens and governance updates.
+
+Each Soldier signs with its own key. The signatures are collected and checked one by one; they are not combined into a threshold signature.
 
 ## Cryptographic Security
 
-Aramid employs advanced cryptographic techniques to secure all cross-chain transactions. This includes:
+The signatures depend on the destination chain:
 
-- Elliptic Curve Digital Signature Algorithm (ECDSA) for tamper-proof cryptographic signatures.
-- SHA-256 Hashing for secure, irreversible hashing of transaction data.
-- Threshold Signatures to ensure only valid, verified transactions are processed by the system.
+- **AVM chains** (Algorand, Voi, Aramid chain): a release is a multisignature transaction of the chain's native multisig accounts (version 1), signed with the Soldiers' Ed25519 keys. The chain itself checks the signatures.
+- **EVM chains**: each Soldier signs an ECDSA (secp256k1) signature over a keccak256 hash of the release, in the EIP-191 `personal_sign` format. The bridge contract checks the signatures and the required number of signers before it releases tokens.
+
+## Kill Switch
+
+The bridge can be paused with a kill switch. Designated freezers and the Soldiers can publish a freeze message on the Aramid chain, which stops all Soldiers from signing; signing resumes when enough Soldiers publish an unfreeze.

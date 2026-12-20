@@ -10,6 +10,7 @@ For any issues, including failed transactions, missing opt-ins on the destinatio
 
 - **Failed Transactions**: In case of a failed transaction due to missing opt-ins or other issues, our Soldier Nodes will work to resolve the problem swiftly.
 - **General Support**: For any general questions or troubleshooting, the Discord support team is available to assist.
+- **Security Issues**: Report security problems privately, in a support ticket marked as a security issue. Never post details in public channels. See [Security Audits](/docs/security-audits#reporting-a-vulnerability).
 
 Join our [Discord community](https://discord.gg/gAku95M5TB) and open a support ticket to get help directly from the team.
 
