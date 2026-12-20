@@ -8,20 +8,19 @@ sidebar_label: AI Agent / MCP Integration
 This page is written for developers building an **AI agent or MCP (Model Context
 Protocol) tool** that initiates Aramid Bridge transfers from an Algorand-family
 chain (Algorand, Voi, AramidChain — anything of `type: "algo"` in the bridge
-configuration). It documents the **exact** wire format the `bridge-soldier-nodejs-app`
-soldiers expect, derived directly from the soldier source code (not from
-marketing copy), so an agent can construct a valid `axfer`/`pay` transaction
-without trial and error.
+configuration). It documents the **exact** wire format the soldiers expect,
+derived directly from the soldier implementation (not from marketing copy), so
+an agent can construct a valid `axfer`/`pay` transaction without trial and
+error.
 
-If anything here ever disagrees with the soldier source code, the code wins —
-this document should be re-derived from:
+If anything here ever disagrees with the soldier implementation, the code
+wins. This document is derived from these files of the soldier implementation:
 
 - `soldier/interface/aramid/ITransfer.ts`
 - `soldier/algo/message/parseITransfer.ts`
 - `soldier/algo/message/processITransfer.ts`
 - `soldier/algo2algo/createAlgoPayloadFromAlgo.ts`
 - `soldier/algo2eth/createEthPayloadFromAlgo.ts`
-- `soldier/algo2near/createNearPayloadFromAlgo.ts`
 - `soldier/common/getTokenConversion.ts`
 - `soldier/common/validateTransfer.ts`
 
@@ -39,7 +38,7 @@ User wallet  --axfer/pay + note-->  Bridge multisig address (source chain)
                                         v
                         Soldiers (independent validator nodes) observe the
                         transaction, independently recompute the payload,
-                        sign it, and once threshold signatures are reached,
+                        sign it, and once enough soldiers have signed (N of M),
                         one soldier submits the release transaction on the
                         destination chain.
 ```
@@ -62,18 +61,21 @@ chains2tokens[sourceChainId][destinationChainId][sourceTokenId][destinationToken
 
 **How to fetch the live configuration:**
 
-1. Soldiers detect configuration updates by scanning the Algorand mainnet
-   config address (`ARAMICOCHLHSX3G5KCKK23M72ETI537GK5VGLOVHXAGPIELWYJKIMGKK6I`,
-   chain 101003 / AramidChain) for an asset-transfer transaction whose note
-   starts with `aramid-config/v1:j`, e.g.:
+1. Soldiers detect configuration updates by scanning the configuration
+   address (`ARAMICOCHLHSX3G5KCKK23M72ETI537GK5VGLOVHXAGPIELWYJKIMGKK6I`) on
+   the Aramid chain (chain id 101003, AramidChain) for an asset-transfer
+   transaction whose note starts with `aramid-config/v1:j`, e.g.:
    ```json
    aramid-config/v1:j{"ipfsHash":"QmZ2Z5RE2XwxXPSQqLksWKKfaDYCJ11qFLHA7YJCvPUiy5"}
    ```
 2. Fetch that hash from an IPFS gateway:
    ```bash
    curl -s "https://ipfs.io/ipfs/$HASH" | jq .
-   # or: https://cloudflare-ipfs.com/ipfs/$HASH
+   # or: https://dweb.link/ipfs/$HASH
    ```
+   A public gateway is not trusted: verify that the downloaded content matches
+   the CID (for example by fetching it with a local IPFS node, or by
+   recomputing the CID of the downloaded file) before you use it.
 3. The downloaded JSON is a `PublicConfigurationRoot`:
    ```ts
    interface PublicConfigurationRoot {
@@ -138,8 +140,8 @@ inside `[validFrom, validUntil]`.
 > **Current constraint:** Algorand→Algorand-family (algo2algo) routes only
 > support source and destination tokens with **identical decimals**
 > (`createAlgoPayloadFromAlgo.ts` throws `Only tokens with same decimals is
-> possible to bridge at the moment` otherwise). Algo→EVM and Algo→NEAR routes
-> do support a decimals shift (see §4).
+> possible to bridge at the moment` otherwise). Algo→EVM routes do support a
+> decimals shift (see §5.4).
 
 ## 3. Checking the destination bridge has enough liquidity — REQUIRED pre-flight check
 
@@ -195,7 +197,7 @@ type ITransfer = {
   feeAmount: string;            // fee portion, in SOURCE token base units, as a string
   sourceAmount: string;         // net transfer amount, in SOURCE token base units, as a string
   destinationAmount: string;    // amount the recipient should receive, in DESTINATION token base units
-  note?: string;                // optional free-text memo, max 50 chars, restricted charset (see below)
+  note?: string;                // optional free-text memo, max 50 bytes (UTF-8), restricted charset (see below)
 };
 ```
 
@@ -210,7 +212,8 @@ camelCase field names above.)
   token config — there is no "infer from the only mapping" fallback active
   in the current code path, regardless of older documentation claiming
   otherwise.
-- `note`, if present, must be **≤ 50 characters** and match
+- `note`, if present, must be **at most 50 bytes** in UTF-8 (a letter outside
+  ASCII takes two or more bytes) and match
   `/^[\p{L}\p{N}\s\.,\-_\/@\*\+\$%]*$/u` (letters, numbers, whitespace, and
   `. , - _ / @ * + $ %`). Anything else is rejected.
 - All numeric amount fields (`feeAmount`, `sourceAmount`, `destinationAmount`)
@@ -230,7 +233,7 @@ field (base64-encoded on the wire, as usual for Algorand notes).
 ### The transaction the note is attached to
 
 - **Type:** `axfer` if bridging an ASA, `pay` if bridging native ALGO/VOI.
-- **`to`:** the **bridge multisig address** for the source chain
+- **`receiver`:** the **bridge multisig address** for the source chain
   (`chains[sourceChainId].address`), **not** the destination recipient — the
   recipient lives inside the note as `destinationAddress`.
 - **`amount`:** `sourceAmount + feeAmount` (the **total** debited from the
@@ -257,8 +260,8 @@ reject an over-rounded destination amount.
 
 ### 5.2 Network-wide minimum fee floor
 
-Independent of the per-route fee configuration, every source chain enforces a
-hard floor equivalent to **dividing by 1.001** (~0.0999000999%,
+Independent of the per-route fee configuration, every AVM source chain
+(Algorand-family, the subject of this page) enforces a hard floor equivalent to **dividing by 1.001** (~0.0999000999%,
 i.e. slightly under 0.1%):
 
 ```ts
@@ -269,9 +272,10 @@ const minFees = totalAmountSent - maxNetSource;
 ```
 
 where `totalAmountSent` is the full `axfer`/`pay` amount (`sourceAmount +
-feeAmount`). This is checked identically in `createAlgoPayloadFromAlgo.ts`
-(algo→algo) and `createEthPayloadFromAlgo.ts` (algo→eth); the near path is
-analogous.
+feeAmount`). This is checked in `createAlgoPayloadFromAlgo.ts` (algo→algo),
+`createEthPayloadFromAlgo.ts` (algo→eth) and again in `validateTransfer.ts` for
+every lock made on an AVM chain. Transfers from EVM chains do not have this
+bound.
 
 ### 5.3 Per-route fee configuration (may require MORE than the floor)
 
@@ -339,7 +343,7 @@ const maxNetSourceAdjusted = floor(
 
 For **algo→algo routes specifically, decimalsMultiplier must equal
 decimalsDivider** (i.e. identical decimals) — the code throws otherwise. For
-algo→eth and algo→near, a decimals shift is supported and this formula is the
+algo→eth, a decimals shift is supported and this formula is the
 one to use to size `destinationAmount` correctly.
 
 ### 5.5 Full worked example
@@ -392,8 +396,8 @@ const suggestedParams = await algodClient.getTransactionParams().do();
 
 // axfer, if bridging an ASA (assetIndex > 0):
 const txn = algosdk.makeAssetTransferTxnWithSuggestedParamsFromObject({
-  from: userAddress,
-  to: bridgeAddress,          // chains[sourceChainId].address from the public config
+  sender: userAddress,
+  receiver: bridgeAddress,    // chains[sourceChainId].address from the public config
   amount: 1_000_000,          // sourceAmount + feeAmount, integer, base units
   assetIndex: sourceAssetId,
   note,
@@ -402,7 +406,7 @@ const txn = algosdk.makeAssetTransferTxnWithSuggestedParamsFromObject({
 
 // pay, if bridging native ALGO/VOI (no assetIndex):
 // const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
-//   from: userAddress, to: bridgeAddress, amount: 1_000_000, note, suggestedParams,
+//   sender: userAddress, receiver: bridgeAddress, amount: 1_000_000, note, suggestedParams,
 // });
 ```
 
@@ -419,8 +423,8 @@ network fee and can strand funds until manually recovered):
 - [ ] `feeConfiguration.minimumAmount <= sourceAmount <= feeConfiguration.maximumAmount`.
 - [ ] `destinationAmount <= maxNetSourceAdjusted` and computed with `ROUND_DOWN` (§5.4).
 - [ ] For algo→algo routes: source and destination token decimals are equal.
-- [ ] `note` (memo) is ≤ 50 chars and matches the allowed charset, or omitted.
-- [ ] The `to` address of the `axfer`/`pay` is the **bridge address**
+- [ ] `note` (memo) is at most 50 bytes (UTF-8) and matches the allowed charset, or omitted.
+- [ ] The `receiver` of the `axfer`/`pay` is the **bridge address**
       (`chains[sourceChainId].address`), not the destination recipient.
 - [ ] The destination bridge address holds enough `destinationToken` balance
       to cover `destinationAmount` (§3) — and, for AVM destinations, the
@@ -438,10 +442,9 @@ network fee and can strand funds until manually recovered):
    destinations. For EVM destinations, a `Payload` is gossiped and a proof
    (`aramid-proof/v1:j`) is later recorded once the destination transaction is
    confirmed.
-3. Transactions are only processed automatically within a bounded window from
-   the source confirmation (approximately 1000 rounds / ~1 hour on Algorand);
-   after that, manual reconciliation is required (see the "Revert Failed
-   Transactions" node-operator guide).
+3. If a release fails, the soldiers retry it. A transfer that still cannot be
+   released can be reverted by the soldiers after a waiting period (see
+   [Reverting Failed Transactions](/docs/node-operators/revert-failed-transactions)).
 
 For a deeper description of the multisig/consensus model, see
 [Core Architecture](/docs/core-architecture); for the fee floor rationale, see

@@ -7,23 +7,15 @@ const config: Config = {
   tagline: "Secure and Efficient Cross-Chain Protocol",
   favicon: "img/favicon.ico",
 
-  // Set the production url of your site here
-  url: "https://docs.aramid.finance", // Update this with your Cloudflare Pages URL
-  // Set the /<baseUrl>/ pathname under which your site is served
-  // For GitHub pages deployment, it is often '/<projectName>/'
+  url: "https://docs.aramid.finance",
   baseUrl: "/",
 
-  // GitHub pages deployment config.
-  // If you aren't using GitHub pages, you don't need these.
-  organizationName: "AramidFinance", // Updated to match the GitHub organization name
-  projectName: "docs", // Updated to match the GitHub repository name
+  organizationName: "AramidFinance",
+  projectName: "docs",
 
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",
 
-  // Even if you don't use internationalization, you can use this field to set
-  // useful metadata like html lang. For example, if your site is Chinese, you
-  // may want to replace "en" with "zh-Hans".
   i18n: {
     defaultLocale: "en",
     locales: ["en"],
@@ -35,9 +27,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: "./sidebars.ts",
-          // Please change this to your repo.
-          // Remove this to remove the "edit this page" links.
-          editUrl: "https://github.com/AramidFinance/docs/tree/main/", // Updated edit URL
+          editUrl: "https://github.com/AramidFinance/docs/tree/main/",
         },
         theme: {
           customCss: "./src/css/custom.css",
@@ -47,8 +37,7 @@ const config: Config = {
   ],
 
   themeConfig: {
-    // Replace with your project's social card
-    image: "img/aramid-social-card.jpg",
+    image: "img/logo-2.png",
     navbar: {
       title: "Aramid Finance",
       logo: {
@@ -121,7 +110,7 @@ const config: Config = {
           items: [
             {
               label: "GitHub",
-              href: "https://github.com/AramidFinance/docs", // Updated GitHub link
+              href: "https://github.com/AramidFinance/docs",
             },
           ],
         },
