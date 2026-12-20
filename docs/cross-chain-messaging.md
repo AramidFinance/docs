@@ -4,7 +4,6 @@ sidebar_position: 5
 
 # Cross-Chain Messaging
 
-Aramid is not limited to token transfers. It supports cross-chain messaging, allowing decentralized applications (dApps) to pass arbitrary data between different blockchain networks. This capability is crucial for use cases such as:
+Today the Aramid Bridge carries token transfers between the supported networks. A transfer can carry a short note for the recipient, but the bridge does not pass arbitrary data or contract calls between chains.
 
-- Cross-chain governance, where voting or decision-making processes span multiple blockchains.
-- dApp interoperability, enabling decentralized finance (DeFi) protocols and other applications to interact across ecosystems without relying on centralized intermediaries.
+General cross-chain messaging for decentralized applications (dApps) is not available.

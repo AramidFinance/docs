@@ -6,11 +6,17 @@ sidebar_position: 8
 
 ## Aramid Fee
 
-Aramid employs a 0.1% fee model for all bridging transactions as a baseline, ensuring transparency and predictability for users, regardless of network conditions or transaction size. Every network additionally enforces a hard minimum fee floor of ~0.0999% (dividing the transferred amount by 1.001), and specific asset routes may configure a higher minimum via a percentage and/or constant fee component. All bridge amount calculations round down (truncate), never up. See the [AI Agent / MCP Integration guide](/docs/developers/ai-agent-integration) for the exact formulas used by the soldier nodes to validate fees and rounding.
+The Aramid fee is 0.1% of the transferred amount. It is a percentage, not a fixed fee: it grows with the size of the transfer. The fee is paid in the token you bridge, on the source chain.
+
+- The 0.1% is taken of the net amount, the amount that is bridged after the fee.
+- For transfers from AVM chains (Algorand, Voi, Aramid chain), the net amount is also at most the total sent divided by 1.001, rounded down. In practice this is the same 0.1%.
+- All bridge amount calculations round down (truncate), never up.
+
+The fee configuration of each route is published in the bridge configuration and can change. See the [AI Agent / MCP Integration guide](/docs/developers/ai-agent-integration) for the exact formulas the soldier nodes use to validate fees and rounding.
 
 ## Gas Fees
 
-In addition to the fixed fee, users must also pay network gas fees to cover the cost of executing the transaction on the specific blockchain. These gas fees are determined by the underlying blockchain network (e.g., Ethereum) and can fluctuate based on:
+In addition to the Aramid fee, users must also pay network gas fees to cover the cost of executing the transaction on the specific blockchain. These gas fees are determined by the underlying blockchain network (e.g., Ethereum) and can fluctuate based on:
 
 - Network congestion
 - Transaction complexity
