@@ -1,0 +1,9 @@
+# gitleaks configuration of the docs site: the default rules, and the cached chain data of the metrics reports
+title = "AramidFinance docs"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Cached public chain data of the metrics reports (transaction ids, addresses, notes): public, not secrets"
+paths = ['''^static/report-data/[^/]+/cache_[A-Z2-7]{58}\.json$''']
